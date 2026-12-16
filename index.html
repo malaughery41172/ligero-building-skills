@@ -54,6 +54,11 @@
   #share .acts button.solid { background:var(--accent); color:#fff; }
   #share .msg { font-size:12px; color:var(--green); min-height:16px; margin-top:6px; }
   #toast { display:none; position:fixed; left:50%; transform:translateX(-50%); top:calc(env(safe-area-inset-top) + 76px); background:var(--text); color:#fff; padding:10px 16px; border-radius:999px; font-size:14px; z-index:40; box-shadow:0 4px 14px rgba(0,0,0,.25); max-width:90vw; text-align:center; }
+  .lang { display:flex; border:1px solid rgba(255,255,255,.6); border-radius:999px; overflow:hidden; }
+  .lang button { background:none; border:0; color:#fff; font-weight:700; font-size:12px; padding:6px 9px; }
+  .lang button.on { background:#fff; color:var(--dark); }
+  header h1 { white-space:nowrap; }
+  @media (max-width:420px) { header .sub { display:none; } header h1 { font-size:16px; } header img { width:34px; height:34px; } .sharebtn { padding:6px 9px; font-size:12px; } }
   .sharebtn { background:#fff; color:var(--dark); border:0; border-radius:999px; padding:7px 13px; font-weight:700; font-size:13px; }
 </style>
 </head>
@@ -61,19 +66,20 @@
 <div id="update">A new version is available <button onclick="applyUpdate()">Update now</button></div>
 <header>
   <img src="icons/icon-192x192.png" alt="">
-  <div><h1>Ligero Building Skills</h1><div class="sub">Training videos</div></div>
-  <button class="sharebtn" id="updBtn" onclick="updateNow()" style="margin-left:auto">Update</button>
-  <button class="sharebtn" onclick="openShare()" style="margin-left:6px">Share</button>
+  <div><h1>Ligero Skills</h1><div class="sub" data-i18n="sub">Training videos</div></div>
+  <div class="lang" style="margin-left:auto"><button id="lang-en" onclick="setLang('en')">EN</button><button id="lang-fr" onclick="setLang('fr')">FR</button></div>
+  <button class="sharebtn" id="updBtn" onclick="updateNow()" style="margin-left:6px" data-i18n="update">Update</button>
+  <button class="sharebtn" onclick="openShare()" style="margin-left:6px" data-i18n="share">Share</button>
 </header>
 <div id="toast"></div>
 <main>
-  <div id="install">To install on iPhone: open this page in <b>Safari</b>, tap <b>Share</b> &#x2191;, then <b>Add to Home Screen</b>.</div>
+  <div id="install" data-i18n-html="install">To install on iPhone: open this page in <b>Safari</b>, tap <b>Share</b> &#x2191;, then <b>Add to Home Screen</b>.</div>
   <div id="list"></div>
-  <p class="note">Tap <b>Save offline</b> to keep a video on this phone so it plays without a connection (about 10 MB each). Progress is saved, so a video resumes where you left off.</p>
-  <footer>Version <span id="build"></span> &middot; <a href="#" onclick="updateNow();return false" style="color:var(--accent)">Check for updates</a></footer>
+  <p class="note" data-i18n-html="note">Tap <b>Save offline</b> to keep a video on this phone so it plays without a connection (about 10 MB each). Progress is saved, so a video resumes where you left off.</p>
+  <footer><span data-i18n="version">Version</span> <span id="build"></span> &middot; <a href="#" onclick="updateNow();return false" style="color:var(--accent)" data-i18n="check">Check for updates</a></footer>
 </main>
 <div id="player">
-  <div class="top"><button onclick="closePlayer()">&#x2039; Back</button><div class="pt" id="ptitle"></div></div>
+  <div class="top"><button onclick="closePlayer()" data-i18n="back">&#x2039; Back</button><div class="pt" id="ptitle"></div></div>
   <video id="vid" controls playsinline preload="metadata"></video>
 </div>
 <div id="share" onclick="if(event.target===this)closeShare()">
@@ -92,17 +98,47 @@
   </div>
 </div>
 <script>
-const BUILD = 'v5';
+const BUILD = 'v6';
 const VIDEOS = [
-  {id:'molex-crimping', title:'Crimping Molex Pins', cat:'Crimping', dur:343, size:9923133},
-  {id:'ring-spade-quick-connect', title:'Crimping Ring, Spade & Quick-Connect Terminals', cat:'Crimping', dur:352, size:10279598},
-  {id:'surface-mount-soldering', title:'Surface-Mount Soldering', cat:'Soldering', dur:333, size:9766876},
-  {id:'through-hole-soldering', title:'Through-Hole Soldering: Connectors & Headers', cat:'Soldering', dur:355, size:11034256},
-  {id:'desoldering-rework', title:'Desoldering and Rework', cat:'Soldering', dur:381, size:10897646},
-  {id:'cleaning-optics', title:'Cleaning Optical Components', cat:'Optics', dur:328, size:9758083}
+  {id:'molex-crimping', title:'Crimping Molex Pins', cat:'Crimping', dur:343, size:9923133, frTitle:'Sertir les broches Molex', frDur:410, frSize:11582139},
+  {id:'ring-spade-quick-connect', title:'Crimping Ring, Spade & Quick-Connect Terminals', cat:'Crimping', dur:352, size:10279598, frTitle:'Sertissage des cosses à œillet, à fourche et Faston', frDur:410, frSize:11560583},
+  {id:'surface-mount-soldering', title:'Surface-Mount Soldering', cat:'Soldering', dur:333, size:9766876, frTitle:'Soudage de composants CMS', frDur:399, frSize:11337006},
+  {id:'through-hole-soldering', title:'Through-Hole Soldering: Connectors & Headers', cat:'Soldering', dur:355, size:11034256, frTitle:'Soudure traversante des connecteurs et barrettes de broches', frDur:432, frSize:12874519},
+  {id:'desoldering-rework', title:'Desoldering and Rework', cat:'Soldering', dur:381, size:10897646, frTitle:'Dessoudage et retouche', frDur:457, frSize:12818596},
+  {id:'cleaning-optics', title:'Cleaning Optical Components', cat:'Optics', dur:328, size:9758083, frTitle:'Nettoyage des composants optiques', frDur:381, frSize:11221371}
 ];
 const VCACHE = 'ls-videos';
-const vurl = id => new URL('videos/' + id + '.mp4', location.href).pathname;
+// Language: 'en' or 'fr'. French videos live in videos/fr/ and thumbs/fr/; progress and offline copies are kept per language.
+let lang = localStorage.getItem('ls.lang') || ((navigator.language || '').toLowerCase().startsWith('fr') ? 'fr' : 'en');
+const key = v => (lang === 'fr' ? 'fr/' : '') + v.id;
+const vurl = k => new URL('videos/' + k + '.mp4', location.href).pathname;
+const vt = v => lang === 'fr' && v.frTitle ? v.frTitle : v.title;
+const vdur = v => lang === 'fr' && v.frDur ? v.frDur : v.dur;
+const vsize = v => lang === 'fr' && v.frSize ? v.frSize : v.size;
+const CATS = { Crimping: 'Sertissage', Soldering: 'Soudure', Optics: 'Optique' };
+const T = {
+  en: { sub:'Training videos', update:'Update', share:'Share', back:'\u2039 Back', version:'Version', check:'Check for updates', watched:'\u2713 Watched',
+        offline:'Offline', remove:'Remove', save:'Save offline', saving:'Saving', latest:'You have the latest version', checking:'Checking for updates\u2026',
+        installing:'Installing', noCheck:'Could not check for updates. Are you online?', avail:'is available', newVer:'A new version is available', updNow:'Update now',
+        install:'To install on iPhone: open this page in <b>Safari</b>, tap <b>Share</b> &#x2191;, then <b>Add to Home Screen</b>.',
+        note:'Tap <b>Save offline</b> to keep a video on this phone so it plays without a connection (about 10 MB each). Progress is saved, so a video resumes where you left off.' },
+  fr: { sub:'Vid\u00e9os de formation', update:'Mise \u00e0 jour', share:'Partager', back:'\u2039 Retour', version:'Version', check:'Rechercher une mise \u00e0 jour', watched:'\u2713 Vue',
+        offline:'Hors ligne', remove:'Supprimer', save:'Enregistrer hors ligne', saving:'Enregistrement', latest:'Vous avez la derni\u00e8re version', checking:'Recherche de mise \u00e0 jour\u2026',
+        installing:'Installation de', noCheck:'Impossible de v\u00e9rifier. \u00cates-vous connect\u00e9 ?', avail:'est disponible', newVer:'Une nouvelle version est disponible', updNow:'Mettre \u00e0 jour',
+        install:'Pour installer sur iPhone : ouvrez cette page dans <b>Safari</b>, touchez <b>Partager</b> &#x2191;, puis <b>Sur l\u2019\u00e9cran d\u2019accueil</b>.',
+        note:'Touchez <b>Enregistrer hors ligne</b> pour garder une vid\u00e9o sur ce t\u00e9l\u00e9phone et la regarder sans connexion (environ 10 Mo chacune). La progression est enregistr\u00e9e\u00a0: la vid\u00e9o reprend l\u00e0 o\u00f9 vous vous \u00eates arr\u00eat\u00e9.' }
+};
+const tr = k => (T[lang] && T[lang][k]) || T.en[k];
+function applyLang() {
+  document.documentElement.lang = lang;
+  document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = tr(el.dataset.i18n); });
+  document.querySelectorAll('[data-i18n-html]').forEach(el => { el.innerHTML = tr(el.dataset.i18nHtml); });
+  document.getElementById('update').firstChild.textContent = tr('newVer') + ' ';
+  document.querySelector('#update button').textContent = tr('updNow');
+  document.getElementById('lang-en').className = lang === 'en' ? 'on' : '';
+  document.getElementById('lang-fr').className = lang === 'fr' ? 'on' : '';
+}
+async function setLang(l) { lang = l; localStorage.setItem('ls.lang', l); applyLang(); await refreshSaved(); render(); }
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('ls.' + k)) ?? d; } catch (e) { return d; } },
                 set(k, v) { localStorage.setItem('ls.' + k, JSON.stringify(v)); } };
 let saved = new Set(), busy = {};
@@ -115,27 +151,28 @@ async function refreshSaved() {
   saved = new Set();
   if (!('caches' in window)) return;
   const c = await caches.open(VCACHE);
-  for (const v of VIDEOS) if (await c.match(vurl(v.id))) saved.add(v.id);
+  for (const v of VIDEOS) if (await c.match(vurl(key(v)))) saved.add(key(v));
 }
 
 function render() {
   const pos = store.get('pos', {}), done = store.get('done', {});
   let html = '';
   [...new Set(VIDEOS.map(v => v.cat))].forEach(cat => {
-    html += '<h2>' + esc(cat) + '</h2>';
+    html += '<h2>' + esc(lang === 'fr' ? (CATS[cat] || cat) : cat) + '</h2>';
     VIDEOS.filter(v => v.cat === cat).forEach(v => {
-      const p = pos[v.id] ? Math.min(1, pos[v.id] / v.dur) : 0;
-      const dl = busy[v.id];
+      const k = key(v);
+      const p = pos[k] ? Math.min(1, pos[k] / vdur(v)) : 0;
+      const dl = busy[k];
       html += '<div class="card" onclick="play(\'' + v.id + '\')">' +
-        '<img src="thumbs/' + v.id + '.jpg" alt="" loading="lazy">' +
-        '<div class="info"><div><div class="t">' + esc(v.title) + '</div>' +
-        '<div class="m">' + fmt(v.dur) + ' &middot; ' + Math.round(v.size / 1e6) + ' MB</div></div>' +
-        '<div><div class="bar"><div style="width:' + (done[v.id] ? 100 : Math.round(p * 100)) + '%"></div></div>' +
+        '<img src="thumbs/' + k + '.jpg" alt="" loading="lazy">' +
+        '<div class="info"><div><div class="t">' + esc(vt(v)) + '</div>' +
+        '<div class="m">' + fmt(vdur(v)) + ' &middot; ' + Math.round(vsize(v) / 1e6) + (lang === 'fr' ? ' Mo' : ' MB') + '</div></div>' +
+        '<div><div class="bar"><div style="width:' + (done[k] ? 100 : Math.round(p * 100)) + '%"></div></div>' +
         '<div class="row">' +
-        (done[v.id] ? '<span class="watched">&#x2713; Watched</span>' : '') +
-        (saved.has(v.id) ? '<span class="badge">Offline</span><button class="btn" onclick="event.stopPropagation();removeOffline(\'' + v.id + '\')">Remove</button>'
-          : dl != null ? '<span class="m">Saving ' + dl + '%</span>'
-          : '<button class="btn solid" onclick="event.stopPropagation();saveOffline(\'' + v.id + '\')">Save offline</button>') +
+        (done[k] ? '<span class="watched">' + tr('watched') + '</span>' : '') +
+        (saved.has(k) ? '<span class="badge">' + tr('offline') + '</span><button class="btn" onclick="event.stopPropagation();removeOffline(\'' + v.id + '\')">' + tr('remove') + '</button>'
+          : dl != null ? '<span class="m">' + tr('saving') + ' ' + dl + '%</span>'
+          : '<button class="btn solid" onclick="event.stopPropagation();saveOffline(\'' + v.id + '\')">' + tr('save') + '</button>') +
         '</div></div></div></div>';
     });
   });
@@ -143,57 +180,58 @@ function render() {
 }
 
 async function saveOffline(id) {
-  const v = VIDEOS.find(x => x.id === id);
-  busy[id] = 0; render();
+  const v = VIDEOS.find(x => x.id === id), k = key(v);
+  busy[k] = 0; render();
   try {
-    const r = await fetch(vurl(id), { cache: 'no-store' });
+    const r = await fetch(vurl(k), { cache: 'no-store' });
     if (!r.ok) throw new Error('HTTP ' + r.status);
-    const total = +r.headers.get('Content-Length') || v.size;
+    const total = +r.headers.get('Content-Length') || vsize(v);
     const reader = r.body.getReader(); const parts = []; let got = 0, last = 0;
     for (;;) {
       const { done, value } = await reader.read();
       if (done) break;
       parts.push(value); got += value.length;
       const pct = Math.min(99, Math.floor(got / total * 100));
-      if (pct !== last) { last = pct; busy[id] = pct; render(); }
+      if (pct !== last) { last = pct; busy[k] = pct; render(); }
     }
     const blob = new Blob(parts, { type: 'video/mp4' });
     const c = await caches.open(VCACHE);
-    await c.put(vurl(id), new Response(blob, { headers: { 'Content-Type': 'video/mp4', 'Content-Length': String(blob.size) } }));
+    await c.put(vurl(k), new Response(blob, { headers: { 'Content-Type': 'video/mp4', 'Content-Length': String(blob.size) } }));
     if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
   } catch (e) {
-    alert('Could not save this video: ' + e.message);
+    alert((lang === 'fr' ? 'Impossible d\u2019enregistrer cette vid\u00e9o : ' : 'Could not save this video: ') + e.message);
   }
-  delete busy[id]; await refreshSaved(); render();
+  delete busy[k]; await refreshSaved(); render();
 }
 async function removeOffline(id) {
-  const c = await caches.open(VCACHE); await c.delete(vurl(id));
+  const v = VIDEOS.find(x => x.id === id);
+  const c = await caches.open(VCACHE); await c.delete(vurl(key(v)));
   await refreshSaved(); render();
 }
 
 const vid = document.getElementById('vid');
 let current = null, lastSave = 0;
 function play(id) {
-  const v = VIDEOS.find(x => x.id === id); current = v;
-  document.getElementById('ptitle').textContent = v.title;
+  const v = VIDEOS.find(x => x.id === id); current = { v, k: key(v) };
+  document.getElementById('ptitle').textContent = vt(v);
   document.getElementById('player').classList.add('open');
-  vid.src = 'videos/' + id + '.mp4';
-  const p = store.get('pos', {})[id];
+  vid.src = 'videos/' + current.k + '.mp4';
+  const p = store.get('pos', {})[current.k];
   vid.addEventListener('loadedmetadata', function once() {
     vid.removeEventListener('loadedmetadata', once);
-    if (p && p < v.dur - 5) vid.currentTime = p;
+    if (p && p < vdur(v) - 5) vid.currentTime = p;
   });
   vid.play().catch(() => {});
 }
 function savePos() {
   if (!current) return;
-  const pos = store.get('pos', {}); pos[current.id] = vid.currentTime; store.set('pos', pos);
+  const pos = store.get('pos', {}); pos[current.k] = vid.currentTime; store.set('pos', pos);
 }
 vid.addEventListener('timeupdate', () => {
   if (Date.now() - lastSave > 3000) { lastSave = Date.now(); savePos(); }
-  if (current && vid.duration && vid.currentTime / vid.duration > 0.9) { const d = store.get('done', {}); if (!d[current.id]) { d[current.id] = 1; store.set('done', d); } }
+  if (current && vid.duration && vid.currentTime / vid.duration > 0.9) { const d = store.get('done', {}); if (!d[current.k]) { d[current.k] = 1; store.set('done', d); } }
 });
-vid.addEventListener('ended', () => { if (!current) return; const pos = store.get('pos', {}); pos[current.id] = 0; store.set('pos', pos); });
+vid.addEventListener('ended', () => { if (!current) return; const pos = store.get('pos', {}); pos[current.k] = 0; store.set('pos', pos); });
 function closePlayer() {
   if (!vid.ended) savePos();
   vid.pause(); vid.removeAttribute('src'); vid.load();
@@ -239,17 +277,17 @@ async function latestBuild() {
 async function checkUpdate(manual) {
   try {
     const latest = await latestBuild();
-    if (latest && latest !== BUILD) { document.getElementById('update').style.display = 'block'; if (manual) toast('Update ' + latest + ' is available', 2500); return latest; }
-    if (manual) toast('You have the latest version (' + BUILD + ')', 2500);
-  } catch (e) { if (manual) toast('Could not check for updates. Are you online?', 3000); }
+    if (latest && latest !== BUILD) { document.getElementById('update').style.display = 'block'; if (manual) toast((lang === 'fr' ? 'La version ' : 'Update ') + latest + ' ' + tr('avail'), 2500); return latest; }
+    if (manual) toast(tr('latest') + ' (' + BUILD + ')', 2500);
+  } catch (e) { if (manual) toast(tr('noCheck'), 3000); }
   return null;
 }
 async function updateNow() {
-  toast('Checking for updates\u2026');
+  toast(tr('checking'));
   let latest = null;
-  try { latest = await latestBuild(); } catch (e) { toast('Could not check for updates. Are you online?', 3000); return; }
-  if (!latest || latest === BUILD) { toast('You have the latest version (' + BUILD + ')', 2500); return; }
-  toast('Installing ' + latest + '\u2026');
+  try { latest = await latestBuild(); } catch (e) { toast(tr('noCheck'), 3000); return; }
+  if (!latest || latest === BUILD) { toast(tr('latest') + ' (' + BUILD + ')', 2500); return; }
+  toast(tr('installing') + ' ' + latest + '\u2026');
   await applyUpdate();
 }
 async function applyUpdate() {
@@ -266,7 +304,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) chec
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' });
 }
-refreshSaved().then(render); render(); checkUpdate(false);
+applyLang(); refreshSaved().then(render); render(); checkUpdate(false);
 </script>
 </body>
 </html>
