@@ -1,11 +1,11 @@
 // Ligero Building Skills service worker
 // App shell: network-first with cache fallback. Videos: served from the 'ls-videos' cache (with Range support,
 // which iOS Safari needs for <video>) when the user has saved them offline; otherwise straight from the network.
-const CACHE_NAME = 'ls-shell-v7';
+const CACHE_NAME = 'ls-shell-v8';
 const VCACHE = 'ls-videos';
 const SHELL = ['./', './index.html', './manifest.json', './icons/icon-180x180.png', './icons/icon-192x192.png', './share-qr.png',
   './thumbs/molex-crimping.jpg', './thumbs/ring-spade-quick-connect.jpg', './thumbs/surface-mount-soldering.jpg',
-  './thumbs/through-hole-soldering.jpg', './thumbs/desoldering-rework.jpg', './thumbs/cleaning-optics.jpg'];
+  './thumbs/through-hole-soldering.jpg', './thumbs/desoldering-rework.jpg', './thumbs/cleaning-optics.jpg', './thumbs/cable-continuity-testing.jpg'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE_NAME).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));

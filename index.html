@@ -101,14 +101,15 @@
   </div>
 </div>
 <script>
-const BUILD = 'v7';
+const BUILD = 'v8';
 const VIDEOS = [
   {id:'molex-crimping', title:'Crimping Molex Pins', cat:'Crimping', dur:343, size:9923133, frTitle:'Sertir les broches Molex', frDur:410, frSize:11582139},
   {id:'ring-spade-quick-connect', title:'Crimping Ring, Spade & Quick-Connect Terminals', cat:'Crimping', dur:352, size:10279598, frTitle:'Sertissage des cosses à œillet, à fourche et Faston', frDur:410, frSize:11560583},
   {id:'surface-mount-soldering', title:'Surface-Mount Soldering', cat:'Soldering', dur:333, size:9766876, frTitle:'Soudage de composants CMS', frDur:399, frSize:11337006},
   {id:'through-hole-soldering', title:'Through-Hole Soldering: Connectors & Headers', cat:'Soldering', dur:355, size:11034256, frTitle:'Soudure traversante des connecteurs et barrettes de broches', frDur:432, frSize:12874519},
   {id:'desoldering-rework', title:'Desoldering and Rework', cat:'Soldering', dur:381, size:10897646, frTitle:'Dessoudage et retouche', frDur:457, frSize:12818596},
-  {id:'cleaning-optics', title:'Cleaning Optical Components', cat:'Optics', dur:328, size:9758083, frTitle:'Nettoyage des composants optiques', frDur:381, frSize:11221371}
+  {id:'cleaning-optics', title:'Cleaning Optical Components', cat:'Optics', dur:328, size:9758083, frTitle:'Nettoyage des composants optiques', frDur:381, frSize:11221371},
+  {id:'cable-continuity-testing', title:'Testing Cables for Continuity', cat:'Testing', dur:302, size:9353586, frTitle:'Tester la continuit\u00e9 des c\u00e2bles', frDur:372, frSize:11114097}
 ];
 const VCACHE = 'ls-videos';
 // Language: 'en' or 'fr'. French videos live in videos/fr/ and thumbs/fr/; progress and offline copies are kept per language.
@@ -118,7 +119,7 @@ const vurl = k => new URL('videos/' + k + '.mp4', location.href).pathname;
 const vt = v => lang === 'fr' && v.frTitle ? v.frTitle : v.title;
 const vdur = v => lang === 'fr' && v.frDur ? v.frDur : v.dur;
 const vsize = v => lang === 'fr' && v.frSize ? v.frSize : v.size;
-const CATS = { Crimping: 'Sertissage', Soldering: 'Soudure', Optics: 'Optique' };
+const CATS = { Crimping: 'Sertissage', Soldering: 'Soudure', Optics: 'Optique', Testing: 'Contr\u00f4le' };
 const T = {
   en: { sub:'Training videos', update:'Update', share:'Share', back:'\u2039 Back', version:'Version', check:'Check for updates', watched:'\u2713 Watched',
         offline:'Offline', remove:'Remove', save:'Save offline', saving:'Saving', latest:'You have the latest version', checking:'Checking for updates\u2026',
