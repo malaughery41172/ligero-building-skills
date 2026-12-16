@@ -78,20 +78,21 @@
 </div>
 <div id="share" onclick="if(event.target===this)closeShare()">
   <div class="box">
-    <div style="font-weight:700;font-size:17px;margin-bottom:8px">Share this app</div>
-    <img src="share-qr.png" alt="QR code for the Ligero Building Skills app">
-    <div class="url" id="shareUrl"></div>
+    <div style="font-weight:700;font-size:17px;margin-bottom:6px">Share the app</div>
+    <div style="font-size:13px;color:var(--dim);margin-bottom:10px">Text this download link. They tap it, then in Safari tap Share &#x2191; and <b>Add to Home Screen</b>.</div>
+    <div class="url" id="shareUrl" style="font-size:14px;color:var(--accent);font-weight:600"></div>
     <div class="acts">
-      <button class="solid" onclick="shareLink()">Text the link</button>
-      <button onclick="shareQR()">Send the QR code image</button>
+      <button class="solid" onclick="shareLink()">Text the download link</button>
       <button onclick="copyLink()">Copy link</button>
+      <button onclick="document.getElementById('qrWrap').style.display='block';this.style.display='none'">Show QR code (in person)</button>
+      <div id="qrWrap" style="display:none"><img src="share-qr.png" alt="QR code for the Ligero Building Skills app"><div style="font-size:12px;color:var(--dim)">They scan this from your screen with their camera.</div></div>
       <button onclick="closeShare()" style="border-color:var(--border);color:var(--dim)">Close</button>
     </div>
     <div class="msg" id="shareMsg"></div>
   </div>
 </div>
 <script>
-const BUILD = 'v4';
+const BUILD = 'v5';
 const VIDEOS = [
   {id:'molex-crimping', title:'Crimping Molex Pins', cat:'Crimping', dur:343, size:9923133},
   {id:'ring-spade-quick-connect', title:'Crimping Ring, Spade & Quick-Connect Terminals', cat:'Crimping', dur:352, size:10279598},
@@ -200,28 +201,26 @@ function closePlayer() {
 }
 window.addEventListener('popstate', closePlayer);
 
-// Share: QR code, text the link, send the QR image
+// Share: the Share button opens the phone's share sheet with the download link (text it to employees).
 const APP_URL = 'https://malaughery41172.github.io/ligero-building-skills/';
-const SHARE_TEXT = 'Ligero Building Skills training videos. Open this link in Safari, tap Share, then Add to Home Screen:';
-function openShare() { document.getElementById('shareUrl').textContent = APP_URL; document.getElementById('shareMsg').textContent = ''; document.getElementById('share').classList.add('open'); }
+const SHARE_TEXT = 'Get the Ligero Building Skills training app: tap this link, then in Safari tap Share and choose Add to Home Screen.';
+function openShare() {
+  document.getElementById('shareUrl').textContent = APP_URL; shareMsg('');
+  document.getElementById('qrWrap').style.display = 'none';
+  document.getElementById('share').classList.add('open');
+}
 function closeShare() { document.getElementById('share').classList.remove('open'); }
 function shareMsg(t) { document.getElementById('shareMsg').textContent = t; }
 async function shareLink() {
-  if (navigator.share) { try { await navigator.share({ title: 'Ligero Building Skills', text: SHARE_TEXT, url: APP_URL }); } catch (e) {} return; }
+  if (navigator.share) {
+    try { await navigator.share({ title: 'Ligero Building Skills', text: SHARE_TEXT, url: APP_URL }); } catch (e) {}
+    return;
+  }
   location.href = 'sms:&body=' + encodeURIComponent(SHARE_TEXT + ' ' + APP_URL);
 }
-async function shareQR() {
-  try {
-    const blob = await (await fetch('share-qr.png')).blob();
-    const file = new File([blob], 'Ligero-Building-Skills-QR.png', { type: 'image/png' });
-    if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: 'Ligero Building Skills', text: SHARE_TEXT + ' ' + APP_URL }); return; }
-    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; a.click(); shareMsg('QR image downloaded.');
-  } catch (e) { if (e.name !== 'AbortError') shareMsg('Could not share the image here. Use Text the link instead.'); }
-}
 async function copyLink() {
-  try { await navigator.clipboard.writeText(APP_URL); shareMsg('Link copied.'); } catch (e) { shareMsg(APP_URL); }
+  try { await navigator.clipboard.writeText(APP_URL); shareMsg('Link copied. Paste it into a text.'); } catch (e) { shareMsg(APP_URL); }
 }
-
 // iPhone install hint when opened in the browser instead of from the home screen
 const standalone = window.navigator.standalone || matchMedia('(display-mode: standalone)').matches;
 if (!standalone && /iphone|ipad|ipod/i.test(navigator.userAgent)) document.getElementById('install').style.display = 'block';
