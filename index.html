@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Ligero Building Skills</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#313914">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Ligero Skills">
+<link rel="apple-touch-icon" href="icons/icon-180x180.png">
+<meta name="mobile-web-app-capable" content="yes">
+<style>
+  :root { --accent:#556221; --dark:#313914; --text:#231f20; --dim:#66686b; --bg:#f4f5f0; --card:#fff; --border:#c9cbc3; --green:#4b7a12; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body { margin:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--text); }
+  header { background:var(--dark); color:#fff; padding:calc(env(safe-area-inset-top) + 14px) 18px 14px; position:sticky; top:0; z-index:5; display:flex; align-items:center; gap:12px; }
+  header img { width:40px; height:40px; border-radius:9px; background:#fff; }
+  header h1 { font-size:19px; margin:0; font-weight:700; }
+  header .sub { font-size:12px; opacity:.75; }
+  main { padding:14px 14px calc(env(safe-area-inset-bottom) + 30px); max-width:760px; margin:0 auto; }
+  h2 { font-size:13px; text-transform:uppercase; letter-spacing:.08em; color:var(--accent); margin:20px 4px 8px; }
+  .card { background:var(--card); border:1px solid var(--border); border-radius:14px; overflow:hidden; margin-bottom:12px; display:flex; cursor:pointer; }
+  .card img { width:44%; max-width:240px; aspect-ratio:16/9; object-fit:cover; display:block; background:#111; }
+  .card .info { padding:10px 12px; flex:1; display:flex; flex-direction:column; justify-content:space-between; min-width:0; }
+  .card .t { font-weight:650; font-size:15px; line-height:1.25; }
+  .card .m { font-size:12px; color:var(--dim); margin-top:4px; }
+  .row { display:flex; align-items:center; gap:8px; margin-top:8px; flex-wrap:wrap; }
+  .btn { border:1px solid var(--accent); color:var(--accent); background:#fff; border-radius:999px; font-size:12px; padding:5px 11px; font-weight:600; }
+  .btn.solid { background:var(--accent); color:#fff; }
+  .badge { font-size:11px; font-weight:700; color:#fff; background:var(--green); border-radius:999px; padding:3px 8px; }
+  .watched { font-size:11px; color:var(--green); font-weight:700; }
+  .bar { height:4px; background:#e6e8de; border-radius:2px; overflow:hidden; width:100%; }
+  .bar > div { height:100%; background:var(--accent); width:0; }
+  #player { display:none; position:fixed; inset:0; background:#000; z-index:20; flex-direction:column; }
+  #player.open { display:flex; }
+  #player .top { padding:calc(env(safe-area-inset-top) + 8px) 12px 8px; display:flex; align-items:center; gap:10px; color:#fff; }
+  #player .top button { background:none; border:0; color:#fff; font-size:16px; font-weight:600; padding:6px 4px; }
+  #player .top .pt { font-size:14px; opacity:.85; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  #player video { flex:1; width:100%; min-height:0; background:#000; }
+  .note { font-size:12px; color:var(--dim); margin:18px 4px 0; line-height:1.45; }
+  #install { display:none; background:#fff; border:1px solid var(--border); border-left:4px solid var(--accent); border-radius:10px; padding:10px 12px; font-size:13px; margin-top:6px; }
+  #update { display:none; background:var(--accent); color:#fff; padding:10px 14px; font-size:14px; text-align:center; }
+  #update button { margin-left:8px; background:#fff; color:var(--accent); border:0; border-radius:999px; padding:4px 12px; font-weight:700; }
+  footer { text-align:center; font-size:11px; color:var(--dim); margin-top:20px; }
+</style>
+</head>
+<body>
+<div id="update">A new version is available <button onclick="applyUpdate()">Update now</button></div>
+<header>
+  <img src="icons/icon-192x192.png" alt="">
+  <div><h1>Ligero Building Skills</h1><div class="sub">Training videos</div></div>
+</header>
+<main>
+  <div id="install">To install on iPhone: open this page in <b>Safari</b>, tap <b>Share</b> &#x2191;, then <b>Add to Home Screen</b>.</div>
+  <div id="list"></div>
+  <p class="note">Tap <b>Save offline</b> to keep a video on this phone so it plays without a connection (about 10 MB each). Progress is saved, so a video resumes where you left off.</p>
+  <footer>build <span id="build"></span> &middot; <a href="#" onclick="checkUpdate(true);return false" style="color:var(--accent)">Check for updates</a></footer>
+</main>
+<div id="player">
+  <div class="top"><button onclick="closePlayer()">&#x2039; Back</button><div class="pt" id="ptitle"></div></div>
+  <video id="vid" controls playsinline preload="metadata"></video>
+</div>
+<script>
+const BUILD = 'v1';
+const VIDEOS = [
+  {id:'molex-crimping', title:'Crimping Molex Pins', cat:'Crimping', dur:343, size:9923133},
+  {id:'ring-spade-quick-connect', title:'Crimping Ring, Spade & Quick-Connect Terminals', cat:'Crimping', dur:352, size:10279598},
+  {id:'surface-mount-soldering', title:'Surface-Mount Soldering', cat:'Soldering', dur:333, size:9766876},
+  {id:'through-hole-soldering', title:'Through-Hole Soldering: Connectors & Headers', cat:'Soldering', dur:355, size:11034256},
+  {id:'desoldering-rework', title:'Desoldering and Rework', cat:'Soldering', dur:381, size:10897646},
+  {id:'cleaning-optics', title:'Cleaning Optical Components', cat:'Optics', dur:328, size:9758083}
+];
+const VCACHE = 'ls-videos';
+const vurl = id => new URL('videos/' + id + '.mp4', location.href).pathname;
+const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('ls.' + k)) ?? d; } catch (e) { return d; } },
+                set(k, v) { localStorage.setItem('ls.' + k, JSON.stringify(v)); } };
+let saved = new Set(), busy = {};
+document.getElementById('build').textContent = BUILD;
+
+const fmt = s => Math.floor(s / 60) + ':' + String(Math.round(s % 60)).padStart(2, '0');
+const esc = s => s.replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+async function refreshSaved() {
+  saved = new Set();
+  if (!('caches' in window)) return;
+  const c = await caches.open(VCACHE);
+  for (const v of VIDEOS) if (await c.match(vurl(v.id))) saved.add(v.id);
+}
+
+function render() {
+  const pos = store.get('pos', {}), done = store.get('done', {});
+  let html = '';
+  [...new Set(VIDEOS.map(v => v.cat))].forEach(cat => {
+    html += '<h2>' + esc(cat) + '</h2>';
+    VIDEOS.filter(v => v.cat === cat).forEach(v => {
+      const p = pos[v.id] ? Math.min(1, pos[v.id] / v.dur) : 0;
+      const dl = busy[v.id];
+      html += '<div class="card" onclick="play(\'' + v.id + '\')">' +
+        '<img src="thumbs/' + v.id + '.jpg" alt="" loading="lazy">' +
+        '<div class="info"><div><div class="t">' + esc(v.title) + '</div>' +
+        '<div class="m">' + fmt(v.dur) + ' &middot; ' + Math.round(v.size / 1e6) + ' MB</div></div>' +
+        '<div><div class="bar"><div style="width:' + (done[v.id] ? 100 : Math.round(p * 100)) + '%"></div></div>' +
+        '<div class="row">' +
+        (done[v.id] ? '<span class="watched">&#x2713; Watched</span>' : '') +
+        (saved.has(v.id) ? '<span class="badge">Offline</span><button class="btn" onclick="event.stopPropagation();removeOffline(\'' + v.id + '\')">Remove</button>'
+          : dl != null ? '<span class="m">Saving ' + dl + '%</span>'
+          : '<button class="btn solid" onclick="event.stopPropagation();saveOffline(\'' + v.id + '\')">Save offline</button>') +
+        '</div></div></div></div>';
+    });
+  });
+  document.getElementById('list').innerHTML = html;
+}
+
+async function saveOffline(id) {
+  const v = VIDEOS.find(x => x.id === id);
+  busy[id] = 0; render();
+  try {
+    const r = await fetch(vurl(id), { cache: 'no-store' });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const total = +r.headers.get('Content-Length') || v.size;
+    const reader = r.body.getReader(); const parts = []; let got = 0, last = 0;
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      parts.push(value); got += value.length;
+      const pct = Math.min(99, Math.floor(got / total * 100));
+      if (pct !== last) { last = pct; busy[id] = pct; render(); }
+    }
+    const blob = new Blob(parts, { type: 'video/mp4' });
+    const c = await caches.open(VCACHE);
+    await c.put(vurl(id), new Response(blob, { headers: { 'Content-Type': 'video/mp4', 'Content-Length': String(blob.size) } }));
+    if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
+  } catch (e) {
+    alert('Could not save this video: ' + e.message);
+  }
+  delete busy[id]; await refreshSaved(); render();
+}
+async function removeOffline(id) {
+  const c = await caches.open(VCACHE); await c.delete(vurl(id));
+  await refreshSaved(); render();
+}
+
+const vid = document.getElementById('vid');
+let current = null, lastSave = 0;
+function play(id) {
+  const v = VIDEOS.find(x => x.id === id); current = v;
+  document.getElementById('ptitle').textContent = v.title;
+  document.getElementById('player').classList.add('open');
+  vid.src = 'videos/' + id + '.mp4';
+  const p = store.get('pos', {})[id];
+  vid.addEventListener('loadedmetadata', function once() {
+    vid.removeEventListener('loadedmetadata', once);
+    if (p && p < v.dur - 5) vid.currentTime = p;
+  });
+  vid.play().catch(() => {});
+}
+function savePos() {
+  if (!current) return;
+  const pos = store.get('pos', {}); pos[current.id] = vid.currentTime; store.set('pos', pos);
+}
+vid.addEventListener('timeupdate', () => {
+  if (Date.now() - lastSave > 3000) { lastSave = Date.now(); savePos(); }
+  if (current && vid.duration && vid.currentTime / vid.duration > 0.9) { const d = store.get('done', {}); if (!d[current.id]) { d[current.id] = 1; store.set('done', d); } }
+});
+vid.addEventListener('ended', () => { if (!current) return; const pos = store.get('pos', {}); pos[current.id] = 0; store.set('pos', pos); });
+function closePlayer() {
+  if (!vid.ended) savePos();
+  vid.pause(); vid.removeAttribute('src'); vid.load();
+  document.getElementById('player').classList.remove('open'); current = null; render();
+}
+window.addEventListener('popstate', closePlayer);
+
+// iPhone install hint when opened in the browser instead of from the home screen
+const standalone = window.navigator.standalone || matchMedia('(display-mode: standalone)').matches;
+if (!standalone && /iphone|ipad|ipod/i.test(navigator.userAgent)) document.getElementById('install').style.display = 'block';
+
+// Updates
+async function checkUpdate(manual) {
+  try {
+    const t = await (await fetch('index.html?v=' + Date.now(), { cache: 'no-store' })).text();
+    const m = t.match(/const BUILD = '([^']+)'/);
+    if (m && m[1] !== BUILD) document.getElementById('update').style.display = 'block';
+    else if (manual) alert('You have the latest version (' + BUILD + ').');
+  } catch (e) { if (manual) alert('Could not check for updates (offline?).'); }
+}
+async function applyUpdate() {
+  const keys = await caches.keys(); await Promise.all(keys.filter(k => k !== VCACHE).map(k => caches.delete(k)));
+  const reg = await navigator.serviceWorker?.getRegistration(); if (reg) await reg.update();
+  location.replace(location.pathname + '?u=' + Date.now());
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) checkUpdate(false); });
+
+if ('serviceWorker' in navigator && location.protocol === 'https:') {
+  navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' });
+}
+refreshSaved().then(render); render(); checkUpdate(false);
+</script>
+</body>
+</html>
