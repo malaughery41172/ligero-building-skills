@@ -53,7 +53,8 @@
   #share .acts button { font-size:15px; padding:11px; border-radius:12px; border:1px solid var(--accent); background:#fff; color:var(--accent); font-weight:650; }
   #share .acts button.solid { background:var(--accent); color:#fff; }
   #share .msg { font-size:12px; color:var(--green); min-height:16px; margin-top:6px; }
-  .sharebtn { margin-left:auto; background:#fff; color:var(--dark); border:0; border-radius:999px; padding:7px 13px; font-weight:700; font-size:13px; }
+  #toast { display:none; position:fixed; left:50%; transform:translateX(-50%); top:calc(env(safe-area-inset-top) + 76px); background:var(--text); color:#fff; padding:10px 16px; border-radius:999px; font-size:14px; z-index:40; box-shadow:0 4px 14px rgba(0,0,0,.25); max-width:90vw; text-align:center; }
+  .sharebtn { background:#fff; color:var(--dark); border:0; border-radius:999px; padding:7px 13px; font-weight:700; font-size:13px; }
 </style>
 </head>
 <body>
@@ -61,13 +62,15 @@
 <header>
   <img src="icons/icon-192x192.png" alt="">
   <div><h1>Ligero Building Skills</h1><div class="sub">Training videos</div></div>
-  <button class="sharebtn" onclick="openShare()">Share</button>
+  <button class="sharebtn" id="updBtn" onclick="updateNow()" style="margin-left:auto">Update</button>
+  <button class="sharebtn" onclick="openShare()" style="margin-left:6px">Share</button>
 </header>
+<div id="toast"></div>
 <main>
   <div id="install">To install on iPhone: open this page in <b>Safari</b>, tap <b>Share</b> &#x2191;, then <b>Add to Home Screen</b>.</div>
   <div id="list"></div>
   <p class="note">Tap <b>Save offline</b> to keep a video on this phone so it plays without a connection (about 10 MB each). Progress is saved, so a video resumes where you left off.</p>
-  <footer>build <span id="build"></span> &middot; <a href="#" onclick="checkUpdate(true);return false" style="color:var(--accent)">Check for updates</a></footer>
+  <footer>Version <span id="build"></span> &middot; <a href="#" onclick="updateNow();return false" style="color:var(--accent)">Check for updates</a></footer>
 </main>
 <div id="player">
   <div class="top"><button onclick="closePlayer()">&#x2039; Back</button><div class="pt" id="ptitle"></div></div>
@@ -88,7 +91,7 @@
   </div>
 </div>
 <script>
-const BUILD = 'v3';
+const BUILD = 'v4';
 const VIDEOS = [
   {id:'molex-crimping', title:'Crimping Molex Pins', cat:'Crimping', dur:343, size:9923133},
   {id:'ring-spade-quick-connect', title:'Crimping Ring, Spade & Quick-Connect Terminals', cat:'Crimping', dur:352, size:10279598},
@@ -223,18 +226,40 @@ async function copyLink() {
 const standalone = window.navigator.standalone || matchMedia('(display-mode: standalone)').matches;
 if (!standalone && /iphone|ipad|ipod/i.test(navigator.userAgent)) document.getElementById('install').style.display = 'block';
 
-// Updates
+// Updates: the Update button checks the server for a newer build and installs it on the spot.
+let toastTimer = null;
+function toast(t, ms) {
+  const el = document.getElementById('toast'); el.textContent = t; el.style.display = 'block';
+  clearTimeout(toastTimer); if (ms) toastTimer = setTimeout(() => { el.style.display = 'none'; }, ms);
+}
+async function latestBuild() {
+  const t = await (await fetch('index.html?v=' + Date.now(), { cache: 'no-store' })).text();
+  const m = t.match(/const BUILD = '([^']+)'/);
+  return m ? m[1] : null;
+}
 async function checkUpdate(manual) {
   try {
-    const t = await (await fetch('index.html?v=' + Date.now(), { cache: 'no-store' })).text();
-    const m = t.match(/const BUILD = '([^']+)'/);
-    if (m && m[1] !== BUILD) document.getElementById('update').style.display = 'block';
-    else if (manual) alert('You have the latest version (' + BUILD + ').');
-  } catch (e) { if (manual) alert('Could not check for updates (offline?).'); }
+    const latest = await latestBuild();
+    if (latest && latest !== BUILD) { document.getElementById('update').style.display = 'block'; if (manual) toast('Update ' + latest + ' is available', 2500); return latest; }
+    if (manual) toast('You have the latest version (' + BUILD + ')', 2500);
+  } catch (e) { if (manual) toast('Could not check for updates. Are you online?', 3000); }
+  return null;
+}
+async function updateNow() {
+  toast('Checking for updates\u2026');
+  let latest = null;
+  try { latest = await latestBuild(); } catch (e) { toast('Could not check for updates. Are you online?', 3000); return; }
+  if (!latest || latest === BUILD) { toast('You have the latest version (' + BUILD + ')', 2500); return; }
+  toast('Installing ' + latest + '\u2026');
+  await applyUpdate();
 }
 async function applyUpdate() {
-  const keys = await caches.keys(); await Promise.all(keys.filter(k => k !== VCACHE).map(k => caches.delete(k)));
-  const reg = await navigator.serviceWorker?.getRegistration(); if (reg) await reg.update();
+  try {
+    const keys = await caches.keys();
+    await Promise.all(keys.filter(k => k !== VCACHE).map(k => caches.delete(k)));   // saved videos are kept
+    const reg = navigator.serviceWorker && await navigator.serviceWorker.getRegistration();
+    if (reg) { await reg.update(); if (reg.waiting) reg.waiting.postMessage('skipWaiting'); }
+  } catch (e) {}
   location.replace(location.pathname + '?u=' + Date.now());
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) checkUpdate(false); });

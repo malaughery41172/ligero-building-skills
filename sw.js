@@ -1,7 +1,7 @@
 // Ligero Building Skills service worker
 // App shell: network-first with cache fallback. Videos: served from the 'ls-videos' cache (with Range support,
 // which iOS Safari needs for <video>) when the user has saved them offline; otherwise straight from the network.
-const CACHE_NAME = 'ls-shell-v3';
+const CACHE_NAME = 'ls-shell-v4';
 const VCACHE = 'ls-videos';
 const SHELL = ['./', './index.html', './manifest.json', './icons/icon-180x180.png', './icons/icon-192x192.png', './share-qr.png',
   './thumbs/molex-crimping.jpg', './thumbs/ring-spade-quick-connect.jpg', './thumbs/surface-mount-soldering.jpg',
@@ -53,3 +53,5 @@ self.addEventListener('fetch', e => {
     return r;
   }).catch(() => caches.match(key, { ignoreSearch: true }).then(r => r || caches.match('./index.html'))));
 });
+
+self.addEventListener('message', e => { if (e.data === 'skipWaiting') self.skipWaiting(); });
